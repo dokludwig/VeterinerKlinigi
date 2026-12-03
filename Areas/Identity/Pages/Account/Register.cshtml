@@ -1,0 +1,5 @@
+@page
+@* Identity'nin hazır kayıt sayfası yerine kendi kayıt sayfamıza yönlendirir *@
+@{
+    Response.Redirect(Url.Action("Kayit", "Hesap", new { area = "" })!);
+}

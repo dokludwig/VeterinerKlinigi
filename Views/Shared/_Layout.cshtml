@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VeterinerKlinigi</title>
+    <title>@ViewData["Title"] - Veteriner Klinigi</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -20,13 +20,24 @@
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+    </li>
+    @if (User.IsInRole("Admin"))
+    {
+        <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Hizmet" asp-action="Index">Hizmetler</a></li>
+        <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Veteriner" asp-action="Index">Veterinerler</a></li>
+    }
+    @if (User.IsInRole("Veteriner"))
+    {
+        <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a></li>
+    }
+    @if (User.IsInRole("Uye"))
+    {
+        <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Hayvanlarım</a></li>
+        <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a></li>
+    }
+</ul>
                     <partial name="_LoginPartial" />
                 </div>
             </div>
