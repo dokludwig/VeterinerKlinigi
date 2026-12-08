@@ -1,0 +1,38 @@
+@model List<Veteriner>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<h2>Veterinerler</h2>
+
+<a asp-action="Create" class="btn btn-primary mb-3">Yeni Veteriner</a>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Ad Soyad</th>
+            <th>Uzmanlık Alanları</th>
+            <th>E-posta</th>
+            <th>Verebildiği Hizmetler</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var veteriner in Model)
+        {
+            <tr>
+                <td>@veteriner.AdSoyad</td>
+                <td>@veteriner.UzmanlikAlani</td>
+                <td>@veteriner.Kullanici?.Email</td>
+                <td>@string.Join(", ", veteriner.Hizmetler.Select(h => h.Ad))</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@veteriner.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                    <form asp-action="Delete" asp-route-id="@veteriner.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Bu veteriner ve giriş hesabı silinsin mi?');">
+                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

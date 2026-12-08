@@ -1,0 +1,5 @@
+@page
+@* Identity'nin hazır giriş sayfası yerine kendi giriş sayfamıza yönlendirir *@
+@{
+    Response.Redirect(Url.Action("Giris", "Hesap", new { area = "" })!);
+}

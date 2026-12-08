@@ -1,0 +1,40 @@
+@model Hizmet
+@{
+    ViewData["Title"] = "Hizmet Düzenle";
+}
+
+<h2>Hizmet Düzenle</h2>
+
+<div class="row">
+    <div class="col-md-5">
+        <form asp-action="Edit" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="SureDakika" class="form-label"></label>
+                <input asp-for="SureDakika" class="form-control" />
+                <span asp-validation-for="SureDakika" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Ucret" class="form-label"></label>
+                <input asp-for="Ucret" class="form-control" />
+                <span asp-validation-for="Ucret" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">Geri</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

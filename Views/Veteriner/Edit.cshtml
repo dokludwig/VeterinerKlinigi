@@ -1,0 +1,47 @@
+@model VeterinerViewModel
+@{
+    ViewData["Title"] = "Veteriner Düzenle";
+    var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
+}
+
+<h2>Veteriner Düzenle</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label asp-for="AdSoyad" class="form-label"></label>
+                <input asp-for="AdSoyad" class="form-control" />
+                <span asp-validation-for="AdSoyad" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="UzmanlikAlani" class="form-label"></label>
+                <input asp-for="UzmanlikAlani" class="form-control" />
+                <span asp-validation-for="UzmanlikAlani" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Verebildiği Hizmetler</label>
+                @foreach (var hizmet in hizmetler)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="SecilenHizmetIdleri" value="@hizmet.Id"
+                               id="hizmet_@hizmet.Id" checked="@Model.SecilenHizmetIdleri.Contains(hizmet.Id)" />
+                        <label class="form-check-label" for="hizmet_@hizmet.Id">@hizmet.Ad</label>
+                    </div>
+                }
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">Geri</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,36 @@
+@model List<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<h2>Hizmetler</h2>
+
+<a asp-action="Create" class="btn btn-primary mb-3">Yeni Hizmet</a>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Hizmet Adı</th>
+            <th>Süre (dk)</th>
+            <th>Ücret</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var hizmet in Model)
+        {
+            <tr>
+                <td>@hizmet.Ad</td>
+                <td>@hizmet.SureDakika</td>
+                <td>@hizmet.Ucret.ToString("N2") TL</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@hizmet.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                    <form asp-action="Delete" asp-route-id="@hizmet.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Bu hizmet silinsin mi?');">
+                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

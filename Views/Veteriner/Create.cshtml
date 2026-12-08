@@ -1,0 +1,58 @@
+@model VeterinerViewModel
+@{
+    ViewData["Title"] = "Yeni Veteriner";
+    var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
+}
+
+<h2>Yeni Veteriner</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="AdSoyad" class="form-label"></label>
+                <input asp-for="AdSoyad" class="form-control" />
+                <span asp-validation-for="AdSoyad" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="UzmanlikAlani" class="form-label"></label>
+                <input asp-for="UzmanlikAlani" class="form-control" placeholder="Örn: Küçük hayvan, Cerrahi" />
+                <span asp-validation-for="UzmanlikAlani" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Sifre" class="form-label"></label>
+                <input asp-for="Sifre" class="form-control" />
+                <span asp-validation-for="Sifre" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Verebildiği Hizmetler</label>
+                @foreach (var hizmet in hizmetler)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="SecilenHizmetIdleri" value="@hizmet.Id"
+                               id="hizmet_@hizmet.Id" checked="@Model.SecilenHizmetIdleri.Contains(hizmet.Id)" />
+                        <label class="form-check-label" for="hizmet_@hizmet.Id">@hizmet.Ad</label>
+                    </div>
+                }
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">Geri</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

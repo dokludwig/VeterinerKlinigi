@@ -1,6 +1,12 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+
+// Türkçe tarih ve sayı formatı (ondalık ayırıcı virgül: 750,50)
+var turkce = new CultureInfo("tr-TR");
+CultureInfo.DefaultThreadCurrentCulture = turkce;
+CultureInfo.DefaultThreadCurrentUICulture = turkce;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,11 +32,18 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
+// Giriş ve yetkisiz erişim için kendi sayfalarımız kullanılsın
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/Giris";
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+});
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-// Rolleri ve admin hesabını oluştur (yoksa)
+// Veritabanını güncelle, rolleri ve admin hesabını oluştur (yoksa)
 await VeriBaslatici.CalistirAsync(app.Services);
 
 // ---------- Middleware ----------

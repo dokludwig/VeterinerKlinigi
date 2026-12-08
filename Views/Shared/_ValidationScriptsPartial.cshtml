@@ -1,2 +1,12 @@
-﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    // Türkçe ondalık sayı (virgüllü: 750,50) istemci tarafında da kabul edilsin
+    $.validator.methods.number = function (value, element) {
+        return this.optional(element) || /^-?\d+(,\d+)?$/.test(value);
+    };
+    $.validator.methods.range = function (value, element, param) {
+        var sayi = parseFloat(value.replace(',', '.'));
+        return this.optional(element) || (sayi >= param[0] && sayi <= param[1]);
+    };
+</script>

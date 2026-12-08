@@ -15,6 +15,8 @@ public class HesapController : Controller
         _signInManager = signInManager;
     }
 
+    // ---------- Kayıt ----------
+
     // GET: /Hesap/Kayit  -> boş formu gösterir
     [HttpGet]
     public IActionResult Kayit()
@@ -48,5 +50,58 @@ public class HesapController : Controller
             ModelState.AddModelError(string.Empty, hata.Description);
         }
         return View(model);
+    }
+
+    // ---------- Giriş ----------
+
+    // returnUrl: giriş yapmadan açılmaya çalışılan sayfa (girişten sonra oraya dönülür)
+    [HttpGet]
+    public IActionResult Giris(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Giris(GirisViewModel model, string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var sonuc = await _signInManager.PasswordSignInAsync(model.Email, model.Sifre, model.BeniHatirla, lockoutOnFailure: false);
+        if (!sonuc.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, "E-posta veya şifre hatalı.");
+            return View(model);
+        }
+
+        // Sadece kendi sitemizdeki bir adrese yönlendir
+        if (Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect(returnUrl);
+        }
+        return RedirectToAction("Index", "Home");
+    }
+
+    // ---------- Çıkış ----------
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cikis()
+    {
+        await _signInManager.SignOutAsync();
+        return RedirectToAction("Index", "Home");
+    }
+
+    // ---------- Yetkisiz erişim ----------
+
+    // Rolü yetmeyen biri korumalı bir sayfayı açmaya çalışınca buraya gelir
+    public IActionResult ErisimEngellendi()
+    {
+        return View();
     }
 }
