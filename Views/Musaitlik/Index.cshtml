@@ -1,0 +1,36 @@
+@model List<Musaitlik>
+@{
+    ViewData["Title"] = "Müsaitlikler";
+}
+
+<h2>Veteriner Müsaitlikleri</h2>
+
+<a asp-action="Create" class="btn btn-primary mb-3">Yeni Müsaitlik</a>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Veteriner</th>
+            <th>Gün</th>
+            <th>Saat Aralığı</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var musaitlik in Model)
+        {
+            <tr>
+                <td>@musaitlik.Veteriner?.AdSoyad</td>
+                <td>@Html.DisplayFor(modelItem => musaitlik.Gun)</td>
+                <td>@musaitlik.BaslangicSaati.ToString(@"hh\:mm") - @musaitlik.BitisSaati.ToString(@"hh\:mm")</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@musaitlik.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                    <form asp-action="Delete" asp-route-id="@musaitlik.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Bu müsaitlik silinsin mi?');">
+                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

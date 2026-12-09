@@ -11,10 +11,12 @@ public class Klinik
     [Display(Name = "Klinik Adı")]
     public string Ad { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Açılış saati zorunludur.")]
     [DataType(DataType.Time)]
     [Display(Name = "Açılış Saati")]
     public TimeSpan AcilisSaati { get; set; }
 
+    [Required(ErrorMessage = "Kapanış saati zorunludur.")]
     [DataType(DataType.Time)]
     [Display(Name = "Kapanış Saati")]
     public TimeSpan KapanisSaati { get; set; }
