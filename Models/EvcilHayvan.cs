@@ -23,10 +23,12 @@ public class EvcilHayvan
     [Display(Name = "Irkı")]
     public string Irk { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Doğum tarihi zorunludur.")]
     [DataType(DataType.Date)]
     [Display(Name = "Doğum Tarihi")]
     public DateTime DogumTarihi { get; set; }
 
+    [Required(ErrorMessage = "Kilo zorunludur.")]
     [Range(0.1, 200, ErrorMessage = "Kilo 0,1 ile 200 kg arasında olmalıdır.")]
     [Display(Name = "Kilo (kg)")]
     public double Kilo { get; set; }

@@ -1,0 +1,71 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = Model.Ad;
+    var bugun = DateTime.Today;
+}
+
+<h2>@Model.Ad</h2>
+
+<p>
+    @Model.Tur, @Model.Irk ·
+    Doğum: @Model.DogumTarihi.ToString("dd.MM.yyyy") ·
+    @Model.Kilo kg
+</p>
+
+<h4 class="mt-4">Aşı Kayıtları</h4>
+
+<a asp-controller="AsiKaydi" asp-action="Create" asp-route-evcilHayvanId="@Model.Id" class="btn btn-primary mb-3">Aşı Ekle</a>
+
+@if (Model.AsiKayitlari.Count == 0)
+{
+    <p>Henüz aşı kaydı yok.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Aşı Adı</th>
+                <th>Yapıldığı Tarih</th>
+                <th>Sonraki Doz</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var asi in Model.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih))
+            {
+                <tr>
+                    <td>@asi.AsiAdi</td>
+                    <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                    <td>
+                        @if (asi.SonrakiDozTarihi.HasValue)
+                        {
+                            @asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
+                            if (asi.SonrakiDozTarihi.Value < bugun)
+                            {
+                                <span class="badge bg-danger">Gecikti</span>
+                            }
+                            else if (asi.SonrakiDozTarihi.Value <= bugun.AddDays(30))
+                            {
+                                <span class="badge bg-warning text-dark">Yaklaşıyor</span>
+                            }
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a asp-controller="AsiKaydi" asp-action="Edit" asp-route-id="@asi.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                        <form asp-controller="AsiKaydi" asp-action="Delete" asp-route-id="@asi.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu aşı kaydı silinsin mi?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a asp-action="Index" class="btn btn-secondary">Hayvanlarıma Dön</a>

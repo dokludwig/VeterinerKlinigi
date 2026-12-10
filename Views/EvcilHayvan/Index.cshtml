@@ -1,0 +1,48 @@
+@model List<EvcilHayvan>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+}
+
+<h2>Hayvanlarım</h2>
+
+<a asp-action="Create" class="btn btn-primary mb-3">Yeni Hayvan Ekle</a>
+
+@if (Model.Count == 0)
+{
+    <p>Henüz kayıtlı bir hayvanınız yok.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Adı</th>
+                <th>Türü</th>
+                <th>Irkı</th>
+                <th>Doğum Tarihi</th>
+                <th>Kilo</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var hayvan in Model)
+            {
+                <tr>
+                    <td>@hayvan.Ad</td>
+                    <td>@hayvan.Tur</td>
+                    <td>@hayvan.Irk</td>
+                    <td>@hayvan.DogumTarihi.ToString("dd.MM.yyyy")</td>
+                    <td>@hayvan.Kilo kg</td>
+                    <td class="text-end">
+                        <a asp-action="Details" asp-route-id="@hayvan.Id" class="btn btn-sm btn-info">Aşılar</a>
+                        <a asp-action="Edit" asp-route-id="@hayvan.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@hayvan.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu hayvan ve aşı kayıtları silinsin mi?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

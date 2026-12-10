@@ -15,6 +15,7 @@ public class AsiKaydi
     [Display(Name = "Aşı Adı")]
     public string AsiAdi { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Yapıldığı tarih zorunludur.")]
     [DataType(DataType.Date)]
     [Display(Name = "Yapıldığı Tarih")]
     public DateTime YapildigiTarih { get; set; }
