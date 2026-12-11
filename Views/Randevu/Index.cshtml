@@ -1,0 +1,53 @@
+@model List<Randevu>
+@{
+    ViewData["Title"] = "Randevular";
+}
+
+<h2>Randevular</h2>
+
+@if (User.IsInRole("Uye"))
+{
+    <a asp-action="Create" class="btn btn-primary mb-3">Randevu Al</a>
+}
+
+@if (Model.Count == 0)
+{
+    <p>Henüz randevu yok.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Tarih / Saat</th>
+                <th>Evcil Hayvan</th>
+                <th>Hizmet</th>
+                <th>Veteriner</th>
+                <th>Süre</th>
+                <th>Ücret</th>
+                <th>Durum</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var randevu in Model)
+            {
+                var renk = randevu.Durum switch
+                {
+                    RandevuDurumu.Bekliyor => "bg-secondary",
+                    RandevuDurumu.Onaylandi => "bg-success",
+                    RandevuDurumu.Reddedildi => "bg-danger",
+                    _ => "bg-primary"
+                };
+                <tr>
+                    <td>@randevu.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@randevu.EvcilHayvan?.Ad</td>
+                    <td>@randevu.Hizmet?.Ad</td>
+                    <td>@randevu.Veteriner?.AdSoyad</td>
+                    <td>@randevu.SureDakika dk</td>
+                    <td>@randevu.Ucret.ToString("N2") TL</td>
+                    <td><span class="badge @renk">@Html.DisplayFor(modelItem => randevu.Durum)</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

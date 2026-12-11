@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Services;
 
 // Türkçe tarih ve sayı formatı (ondalık ayırıcı virgül: 750,50)
 var turkce = new CultureInfo("tr-TR");
@@ -38,6 +39,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Hesap/Giris";
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
 });
+
+// Randevu iş kuralları servisi (her istek için yeni bir nesne)
+builder.Services.AddScoped<RandevuServisi>();
 
 builder.Services.AddControllersWithViews();
 

@@ -1,0 +1,83 @@
+@model RandevuOlusturViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var veterinerBilgileri = (List<Veteriner>)ViewBag.VeterinerBilgileri;
+}
+
+<h2>Randevu Al</h2>
+
+<div class="row">
+    <div class="col-md-5">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="EvcilHayvanId" class="form-label"></label>
+                <select asp-for="EvcilHayvanId" asp-items="ViewBag.Hayvanlar" class="form-select">
+                    <option value="">-- Seçiniz --</option>
+                </select>
+                <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="HizmetId" class="form-label"></label>
+                <select asp-for="HizmetId" asp-items="ViewBag.Hizmetler" class="form-select">
+                    <option value="">-- Seçiniz --</option>
+                </select>
+                <span asp-validation-for="HizmetId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VeterinerId" class="form-label"></label>
+                <select asp-for="VeterinerId" asp-items="ViewBag.Veterinerler" class="form-select">
+                    <option value="">-- Seçiniz --</option>
+                </select>
+                <span asp-validation-for="VeterinerId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Tarih" class="form-label"></label>
+                <input asp-for="Tarih" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="form-control" />
+                <span asp-validation-for="Tarih" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Randevu Al</button>
+            <a asp-action="Index" class="btn btn-secondary">Geri</a>
+        </form>
+    </div>
+
+    <div class="col-md-7">
+        <h5>Veterinerlerimiz</h5>
+        <table class="table table-sm table-bordered">
+            <thead>
+                <tr>
+                    <th>Veteriner</th>
+                    <th>Verdiği Hizmetler</th>
+                    <th>Çalışma Saatleri</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var veteriner in veterinerBilgileri)
+                {
+                    <tr>
+                        <td>@veteriner.AdSoyad</td>
+                        <td>@string.Join(", ", veteriner.Hizmetler.Select(h => h.Ad))</td>
+                        <td>
+                            @foreach (var musaitlik in veteriner.Musaitlikler.OrderBy(m => m.Gun).ThenBy(m => m.BaslangicSaati))
+                            {
+                                <div>
+                                    @Html.DisplayFor(modelItem => musaitlik.Gun):
+                                    @musaitlik.BaslangicSaati.ToString(@"hh\:mm") - @musaitlik.BitisSaati.ToString(@"hh\:mm")
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
