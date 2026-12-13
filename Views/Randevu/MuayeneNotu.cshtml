@@ -1,0 +1,28 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Muayene Notu";
+}
+
+<h2>Muayene Notu</h2>
+
+<p>
+    <strong>@Model.EvcilHayvan?.Ad</strong> · @Model.Hizmet?.Ad ·
+    @Model.Tarih.ToString("dd.MM.yyyy HH:mm")
+</p>
+
+<div class="row">
+    <div class="col-md-7">
+        <form asp-action="MuayeneNotu" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label for="muayeneNotu" class="form-label">Muayene Notu</label>
+                <textarea id="muayeneNotu" name="muayeneNotu" class="form-control" rows="6"
+                          maxlength="1000" required>@Model.MuayeneNotu</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet ve Tamamla</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Geri</a>
+        </form>
+    </div>
+</div>

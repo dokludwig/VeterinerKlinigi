@@ -25,29 +25,43 @@ public class RandevuController : Controller
 
     private string KullaniciId => _userManager.GetUserId(User)!;
 
-    // ---------- Listeleme (Read): herkes sadece görmesi gerekenleri görür ----------
-    public async Task<IActionResult> Index()
+    // Giriş yapan kişinin görmeye yetkili olduğu randevular.
+    // Listeleme, detay, onay, red, not ve silme işlemlerinin HEPSİ bu sorgudan geçer.
+    private IQueryable<Randevu> YetkiliRandevular()
     {
         var sorgu = _context.Randevular
-            .Include(r => r.EvcilHayvan)
+            .Include(r => r.EvcilHayvan).ThenInclude(h => h!.Sahip)
             .Include(r => r.Hizmet)
             .Include(r => r.Veteriner)
             .AsQueryable();
 
-        if (User.IsInRole("Uye"))
+        if (User.IsInRole("Admin"))
         {
-            // Üye: sadece kendi hayvanlarının randevuları
-            sorgu = sorgu.Where(r => r.EvcilHayvan!.SahipId == KullaniciId);
+            return sorgu; // Admin: tüm randevular
         }
-        else if (User.IsInRole("Veteriner"))
+        if (User.IsInRole("Veteriner"))
         {
-            // Veteriner: sadece kendisine alınan randevular
-            sorgu = sorgu.Where(r => r.Veteriner!.KullaniciId == KullaniciId);
+            return sorgu.Where(r => r.Veteriner!.KullaniciId == KullaniciId); // sadece kendisine alınanlar
         }
-        // Admin: tüm randevular
+        return sorgu.Where(r => r.EvcilHayvan!.SahipId == KullaniciId); // üye: sadece kendi hayvanlarınınki
+    }
 
-        var randevular = await sorgu.OrderByDescending(r => r.Tarih).ToListAsync();
+    // ---------- Listeleme (Read) ----------
+    public async Task<IActionResult> Index()
+    {
+        var randevular = await YetkiliRandevular().OrderByDescending(r => r.Tarih).ToListAsync();
         return View(randevular);
+    }
+
+    // ---------- Detay (Read) ----------
+    public async Task<IActionResult> Details(int id)
+    {
+        var randevu = await YetkiliRandevular().FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null)
+        {
+            return NotFound();
+        }
+        return View(randevu);
     }
 
     // ---------- Randevu alma (Create) - sadece üye ----------
@@ -96,6 +110,115 @@ public class RandevuController : Controller
         }
 
         TempData["Mesaj"] = "Randevunuz oluşturuldu. Onay bekliyor.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---------- Onay / Red (Update) - admin veya ilgili veteriner ----------
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Veteriner")]
+    public async Task<IActionResult> Onayla(int id)
+    {
+        return await DurumDegistir(id, RandevuDurumu.Onaylandi);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Veteriner")]
+    public async Task<IActionResult> Reddet(int id)
+    {
+        return await DurumDegistir(id, RandevuDurumu.Reddedildi);
+    }
+
+    private async Task<IActionResult> DurumDegistir(int id, RandevuDurumu yeniDurum)
+    {
+        // Veteriner başkasının randevusunu getiremez (YetkiliRandevular filtresi)
+        var randevu = await YetkiliRandevular().FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null)
+        {
+            return NotFound();
+        }
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            TempData["Hata"] = "Sadece bekleyen randevular onaylanabilir veya reddedilebilir.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        randevu.Durum = yeniDurum;
+        await _context.SaveChangesAsync();
+        TempData["Mesaj"] = yeniDurum == RandevuDurumu.Onaylandi ? "Randevu onaylandı." : "Randevu reddedildi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---------- Muayene notu (Update) - sadece ilgili veteriner ----------
+    [Authorize(Roles = "Veteriner")]
+    public async Task<IActionResult> MuayeneNotu(int id)
+    {
+        var randevu = await YetkiliRandevular().FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null)
+        {
+            return NotFound();
+        }
+        if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+        {
+            TempData["Hata"] = "Muayene notu sadece onaylanmış randevulara girilebilir.";
+            return RedirectToAction(nameof(Index));
+        }
+        return View(randevu);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Veteriner")]
+    public async Task<IActionResult> MuayeneNotu(int id, string? muayeneNotu)
+    {
+        var randevu = await YetkiliRandevular().FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null)
+        {
+            return NotFound();
+        }
+        if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+        {
+            TempData["Hata"] = "Muayene notu sadece onaylanmış randevulara girilebilir.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (string.IsNullOrWhiteSpace(muayeneNotu))
+        {
+            ModelState.AddModelError(string.Empty, "Muayene notu boş olamaz.");
+            return View(randevu);
+        }
+
+        randevu.MuayeneNotu = muayeneNotu;
+        randevu.Durum = RandevuDurumu.Tamamlandi; // not girilen randevu tamamlanmış sayılır
+        await _context.SaveChangesAsync();
+        TempData["Mesaj"] = "Muayene notu kaydedildi, randevu tamamlandı.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // ---------- İptal / Silme (Delete) - üye kendi randevusunu, admin hepsini ----------
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Uye")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var randevu = await YetkiliRandevular().FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null)
+        {
+            return NotFound();
+        }
+
+        // Üye sadece ileri tarihli ve henüz sonuçlanmamış randevusunu iptal edebilir
+        bool iptalEdilebilir = randevu.Tarih > DateTime.Now
+            && (randevu.Durum == RandevuDurumu.Bekliyor || randevu.Durum == RandevuDurumu.Onaylandi);
+        if (User.IsInRole("Uye") && !iptalEdilebilir)
+        {
+            TempData["Hata"] = "Sadece ileri tarihli, bekleyen veya onaylanmış randevular iptal edilebilir.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        _context.Randevular.Remove(randevu);
+        await _context.SaveChangesAsync();
+        TempData["Mesaj"] = "Randevu iptal edildi.";
         return RedirectToAction(nameof(Index));
     }
 

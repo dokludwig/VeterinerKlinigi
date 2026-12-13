@@ -1,11 +1,14 @@
 @model List<Randevu>
 @{
     ViewData["Title"] = "Randevular";
+    bool adminMi = User.IsInRole("Admin");
+    bool veterinerMi = User.IsInRole("Veteriner");
+    bool uyeMi = User.IsInRole("Uye");
 }
 
 <h2>Randevular</h2>
 
-@if (User.IsInRole("Uye"))
+@if (uyeMi)
 {
     <a asp-action="Create" class="btn btn-primary mb-3">Randevu Al</a>
 }
@@ -16,7 +19,7 @@
 }
 else
 {
-    <table class="table table-striped">
+    <table class="table table-striped align-middle">
         <thead>
             <tr>
                 <th>Tarih / Saat</th>
@@ -26,6 +29,7 @@ else
                 <th>Süre</th>
                 <th>Ücret</th>
                 <th>Durum</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -38,6 +42,9 @@ else
                     RandevuDurumu.Reddedildi => "bg-danger",
                     _ => "bg-primary"
                 };
+                bool bekliyor = randevu.Durum == RandevuDurumu.Bekliyor;
+                bool iptalEdilebilir = randevu.Tarih > DateTime.Now
+                    && (randevu.Durum == RandevuDurumu.Bekliyor || randevu.Durum == RandevuDurumu.Onaylandi);
                 <tr>
                     <td>@randevu.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
                     <td>@randevu.EvcilHayvan?.Ad</td>
@@ -46,6 +53,32 @@ else
                     <td>@randevu.SureDakika dk</td>
                     <td>@randevu.Ucret.ToString("N2") TL</td>
                     <td><span class="badge @renk">@Html.DisplayFor(modelItem => randevu.Durum)</span></td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Details" asp-route-id="@randevu.Id" class="btn btn-sm btn-info">Detay</a>
+
+                        @if ((adminMi || veterinerMi) && bekliyor)
+                        {
+                            <form asp-action="Onayla" asp-route-id="@randevu.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                            </form>
+                            <form asp-action="Reddet" asp-route-id="@randevu.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
+                            </form>
+                        }
+
+                        @if (veterinerMi && (randevu.Durum == RandevuDurumu.Onaylandi || randevu.Durum == RandevuDurumu.Tamamlandi))
+                        {
+                            <a asp-action="MuayeneNotu" asp-route-id="@randevu.Id" class="btn btn-sm btn-primary">Muayene Notu</a>
+                        }
+
+                        @if ((uyeMi && iptalEdilebilir) || adminMi)
+                        {
+                            <form asp-action="Delete" asp-route-id="@randevu.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Bu randevu iptal edilsin mi?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">@(adminMi ? "Sil" : "İptal")</button>
+                            </form>
+                        }
+                    </td>
                 </tr>
             }
         </tbody>

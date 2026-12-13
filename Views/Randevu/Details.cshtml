@@ -1,0 +1,27 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevu Detayı";
+}
+
+<h2>Randevu Detayı</h2>
+
+<table class="table table-bordered w-auto">
+    <tr><th>Tarih / Saat</th><td>@Model.Tarih.ToString("dd.MM.yyyy HH:mm") - @Model.Tarih.AddMinutes(Model.SureDakika).ToString("HH:mm")</td></tr>
+    <tr><th>Evcil Hayvan</th><td>@Model.EvcilHayvan?.Ad (@Model.EvcilHayvan?.Tur, @Model.EvcilHayvan?.Irk)</td></tr>
+    @if (!User.IsInRole("Uye"))
+    {
+        <tr><th>Hayvan Sahibi</th><td>@Model.EvcilHayvan?.Sahip?.Email</td></tr>
+    }
+    <tr><th>Hizmet</th><td>@Model.Hizmet?.Ad</td></tr>
+    <tr><th>Veteriner</th><td>@Model.Veteriner?.AdSoyad</td></tr>
+    <tr><th>Süre</th><td>@Model.SureDakika dk</td></tr>
+    <tr><th>Ücret</th><td>@Model.Ucret.ToString("N2") TL</td></tr>
+    <tr><th>Durum</th><td>@Html.DisplayFor(m => m.Durum)</td></tr>
+    <tr><th>Muayene Notu</th><td>@(string.IsNullOrEmpty(Model.MuayeneNotu) ? "-" : Model.MuayeneNotu)</td></tr>
+</table>
+
+@if (User.IsInRole("Veteriner") && (Model.Durum == RandevuDurumu.Onaylandi || Model.Durum == RandevuDurumu.Tamamlandi))
+{
+    <a asp-action="MuayeneNotu" asp-route-id="@Model.Id" class="btn btn-primary">Muayene Notu Gir</a>
+}
+<a asp-action="Index" class="btn btn-secondary">Randevulara Dön</a>
