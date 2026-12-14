@@ -22,6 +22,12 @@ public class RandevuServisi
         _context = context;
     }
 
+    // İki zaman aralığı çakışıyor mu? Biri bitmeden diğeri başlıyorsa çakışır (hizmet süresi dahil)
+    private static bool Cakisiyor(DateTime baslangic, DateTime bitis, Randevu r)
+    {
+        return baslangic < r.Tarih.AddMinutes(r.SureDakika) && r.Tarih < bitis;
+    }
+
     // Kuralları kontrol eder, uygunsa randevuyu "Bekliyor" durumunda kaydeder
     public async Task<RandevuSonucu> RandevuOlusturAsync(int evcilHayvanId, int veterinerId, int hizmetId, DateTime tarih)
     {
@@ -88,17 +94,8 @@ public class RandevuServisi
         }
 
         // ---------- Kural 4: Hekimin başka randevusuyla çakışıyor mu? ----------
-        DateTime gunBasi = tarih.Date;
-        DateTime gunSonu = gunBasi.AddDays(1);
-        var oGunkuRandevular = await _context.Randevular
-            .Where(r => r.VeterinerId == veterinerId
-                        && r.Tarih >= gunBasi && r.Tarih < gunSonu
-                        && r.Durum != RandevuDurumu.Reddedildi)
-            .ToListAsync();
-
-        // İki randevu çakışır: biri bitmeden diğeri başlıyorsa (süreler dahil)
-        var cakisan = oGunkuRandevular.FirstOrDefault(r =>
-            baslangic < r.Tarih.AddMinutes(r.SureDakika) && r.Tarih < bitis);
+        var oGunkuRandevular = await HekiminGunlukRandevulari(veterinerId, tarih);
+        var cakisan = oGunkuRandevular.FirstOrDefault(r => Cakisiyor(baslangic, bitis, r));
         if (cakisan != null)
         {
             return new RandevuSonucu
@@ -123,5 +120,66 @@ public class RandevuServisi
         await _context.SaveChangesAsync();
 
         return new RandevuSonucu { Randevu = randevu };
+    }
+
+    // Seçilen gün ve hizmet için, o hizmeti veren hekimlerin boş başlangıç saatleri (30 dk aralıklarla).
+    // Hizmet bulunamazsa null döner. REST API ve MCP aracı bu metodu kullanır.
+    public async Task<List<UygunVeterinerDto>?> UygunSaatleriGetirAsync(int hizmetId, DateTime gun)
+    {
+        var hizmet = await _context.Hizmetler.FindAsync(hizmetId);
+        if (hizmet == null)
+        {
+            return null;
+        }
+
+        var haftaGunu = (HaftaGunu)(int)gun.DayOfWeek;
+        var sure = TimeSpan.FromMinutes(hizmet.SureDakika);
+
+        // Bu hizmeti verebilen hekimler (LINQ ile filtreleme)
+        var veterinerler = await _context.Veterinerler
+            .Include(v => v.Musaitlikler)
+            .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId))
+            .OrderBy(v => v.AdSoyad)
+            .ToListAsync();
+
+        var sonuc = new List<UygunVeterinerDto>();
+        foreach (var veteriner in veterinerler)
+        {
+            var randevular = await HekiminGunlukRandevulari(veteriner.Id, gun);
+            var bosSaatler = new List<string>();
+
+            foreach (var musaitlik in veteriner.Musaitlikler.Where(m => m.Gun == haftaGunu).OrderBy(m => m.BaslangicSaati))
+            {
+                // Çalışma aralığını 30 dakikalık adımlarla dolaş; hizmet süresi aralığa sığmalı
+                for (var saat = musaitlik.BaslangicSaati; saat + sure <= musaitlik.BitisSaati; saat += TimeSpan.FromMinutes(30))
+                {
+                    var baslangic = gun.Date + saat;
+                    var bitis = baslangic + sure;
+                    bool dolu = randevular.Any(r => Cakisiyor(baslangic, bitis, r));
+                    if (!dolu && baslangic > DateTime.Now)
+                    {
+                        bosSaatler.Add(saat.ToString(@"hh\:mm"));
+                    }
+                }
+            }
+
+            if (bosSaatler.Count > 0)
+            {
+                sonuc.Add(new UygunVeterinerDto { VeterinerId = veteriner.Id, AdSoyad = veteriner.AdSoyad, BosSaatler = bosSaatler });
+            }
+        }
+        return sonuc;
+    }
+
+    // Hekimin o günkü randevuları (reddedilenler saati kapatmaz)
+    private async Task<List<Randevu>> HekiminGunlukRandevulari(int veterinerId, DateTime gun)
+    {
+        DateTime gunBasi = gun.Date;
+        DateTime gunSonu = gunBasi.AddDays(1);
+        return await _context.Randevular
+            .Where(r => r.VeterinerId == veterinerId
+                        && r.Tarih >= gunBasi && r.Tarih < gunSonu
+                        && r.Durum != RandevuDurumu.Reddedildi)
+            .ToListAsync();
     }
 }
