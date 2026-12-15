@@ -15,16 +15,32 @@ public class KlinikApiController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<IdentityUser> _userManager;
+    private readonly SignInManager<IdentityUser> _signInManager;
     private readonly RandevuServisi _randevuServisi;
     private readonly AsiServisi _asiServisi;
 
     public KlinikApiController(ApplicationDbContext context, UserManager<IdentityUser> userManager,
-        RandevuServisi randevuServisi, AsiServisi asiServisi)
+        SignInManager<IdentityUser> signInManager, RandevuServisi randevuServisi, AsiServisi asiServisi)
     {
         _context = context;
         _userManager = userManager;
+        _signInManager = signInManager;
         _randevuServisi = randevuServisi;
         _asiServisi = asiServisi;
+    }
+
+    // POST /api/token -> e-posta ve şifreyle erişim anahtarı (token) verir.
+    // MCP istemcisi (yapay zekâ asistanı) çerez kullanamadığı için bu anahtarla bağlanır.
+    [HttpPost("token")]
+    public async Task<IActionResult> Token(TokenIstekDto istek)
+    {
+        _signInManager.AuthenticationScheme = IdentityConstants.BearerScheme; // çerez yerine token üret
+        var sonuc = await _signInManager.PasswordSignInAsync(istek.Email, istek.Sifre, isPersistent: false, lockoutOnFailure: false);
+        if (!sonuc.Succeeded)
+        {
+            return Unauthorized(new { hata = "E-posta veya şifre hatalı." }); // 401
+        }
+        return new EmptyResult(); // 200: token cevabı ({ accessToken, expiresIn, ... }) Identity tarafından yazıldı
     }
 
     // GET /api/veterinerler            -> tüm veterinerler

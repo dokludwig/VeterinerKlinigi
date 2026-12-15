@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
@@ -35,6 +36,9 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
+// Token ile giriş (MCP istemcisi için): /api/token adresinden alınan anahtarla kimlik doğrulama
+builder.Services.AddAuthentication().AddBearerToken(IdentityConstants.BearerScheme);
+
 // Giriş ve yetkisiz erişim için kendi sayfalarımız kullanılsın
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -68,6 +72,12 @@ builder.Services.AddScoped<AsiServisi>();
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(options => options.JsonSerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All));
 
+// MCP sunucusu: Mcp/KlinikMcpAraclari.cs içindeki araçlar, HTTP üzerinden (her istek bağımsız)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithToolsFromAssembly();
+
 var app = builder.Build();
 
 // Veritabanını güncelle, rolleri ve admin hesabını oluştur (yoksa)
@@ -100,5 +110,12 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+// MCP ucu: /mcp — sadece token ile giriş yapmış üyeler kullanabilir
+app.MapMcp("/mcp").RequireAuthorization(new AuthorizeAttribute
+{
+    AuthenticationSchemes = IdentityConstants.BearerScheme,
+    Roles = "Uye"
+});
 
 app.Run();

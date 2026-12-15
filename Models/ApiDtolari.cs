@@ -62,3 +62,10 @@ public class RandevuDto
     public decimal Ucret { get; set; }
     public string Durum { get; set; } = string.Empty;
 }
+
+// Token isteği: MCP istemcisi bu bilgilerle giriş yapıp erişim anahtarı (token) alır
+public class TokenIstekDto
+{
+    [Required] public string Email { get; set; } = string.Empty;
+    [Required] public string Sifre { get; set; } = string.Empty;
+}
