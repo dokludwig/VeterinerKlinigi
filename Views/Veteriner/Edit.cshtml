@@ -26,6 +26,12 @@
 
             <div class="mb-3">
                 <label class="form-label">Verebildiği Hizmetler</label>
+                @if (hizmetler.Count == 0)
+                {
+                    <div class="text-muted">
+                        Henüz tanımlı hizmet yok. Önce <a asp-controller="Hizmet" asp-action="Create">hizmet ekleyin</a>.
+                    </div>
+                }
                 @foreach (var hizmet in hizmetler)
                 {
                     <div class="form-check">
